@@ -43,6 +43,8 @@ namespace m3u8.download.manager.ui
             //testConnectionButton = new System.Windows.Forms.ButtonWithFocusCues();
             testConnectionButton = new System.Windows.Forms.Button();
             editWebProxyGroupBox = new System.Windows.Forms.GroupBox();
+            webProxyComboBox = new m3u8.download.manager.ui.WebProxySuggestionsComboBox();
+            webProxyComboBoxLabel = new System.Windows.Forms.Label();
             editWebProxyGroupBox.SuspendLayout();
             addressGroupBox.SuspendLayout();
             credentialsGroupBox.SuspendLayout();
@@ -54,7 +56,7 @@ namespace m3u8.download.manager.ui
             editWebProxyGroupBox.Controls.Add( socks5CheckBox );
             editWebProxyGroupBox.Controls.Add( torServerSocks5CheckBox );
             editWebProxyGroupBox.Controls.Add( torBrowserSocks5CheckBox );
-            editWebProxyGroupBox.Location = new System.Drawing.Point( 20, 20 );
+            editWebProxyGroupBox.Location = new System.Drawing.Point( 20, 65/*20*/ );
             editWebProxyGroupBox.Size = new System.Drawing.Size( 172, 178 );
             editWebProxyGroupBox.TabIndex = 0;
             editWebProxyGroupBox.TabStop = false;
@@ -102,8 +104,8 @@ namespace m3u8.download.manager.ui
             // 
             addressGroupBox.Controls.Add(portTextBox);
             addressGroupBox.Controls.Add(addressTextBox);            
-            addressGroupBox.Location = new System.Drawing.Point( 205, 20 );
-            addressGroupBox.Size = new System.Drawing.Size( 345, 72 );
+            addressGroupBox.Location = new System.Drawing.Point(205, 65/*20*/);
+            addressGroupBox.Size = new System.Drawing.Size(345, 72);
             addressGroupBox.TabIndex = 1;
             addressGroupBox.TabStop = false;
             addressGroupBox.Text = "Address";
@@ -127,7 +129,7 @@ namespace m3u8.download.manager.ui
             credentialsGroupBox.Controls.Add( passwordTextBox );
             credentialsGroupBox.Controls.Add( userNameTextBox );
             credentialsGroupBox.Controls.Add( testConnectionButton );
-            credentialsGroupBox.Location = new System.Drawing.Point( 205, 98 );
+            credentialsGroupBox.Location = new System.Drawing.Point( 205, 143/*98*/ );
             credentialsGroupBox.Size = new System.Drawing.Size( 345, 100 );
             credentialsGroupBox.TabIndex = 2;
             credentialsGroupBox.TabStop = false;
@@ -146,7 +148,7 @@ namespace m3u8.download.manager.ui
             passwordTextBox.Size = new System.Drawing.Size( 237, 23 );
             passwordTextBox.TabIndex = 1;
             passwordTextBox.PlaceHolderText = "Password";
-            passwordTextBox.UseSystemPasswordChar = true;
+            //---passwordTextBox.UseSystemPasswordChar = true;
             // 
             // testConnectionButton
             // 
@@ -162,12 +164,30 @@ namespace m3u8.download.manager.ui
             this.testConnectionButton.Visible = false;
             this.testConnectionButton.Click += new System.EventHandler(this.testConnectionButton_Click);
             // 
+            // webProxyComboBox
+            // 
+            this.webProxyComboBox.Location = new System.Drawing.Point(205, 20);
+            this.webProxyComboBox.Size = new System.Drawing.Size(345, 24);
+            this.webProxyComboBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 12F);
+            this.webProxyComboBox.TabIndex = 3;
+            this.webProxyComboBox.SelectedIndexChanged += new System.EventHandler(this.webProxyComboBox_SelectedIndexChanged);
+            //
+            // webProxyComboBoxLabel
+            //
+            this.webProxyComboBoxLabel.AutoSize = true;
+            this.webProxyComboBoxLabel.Text = "Stored list:";
+            this.webProxyComboBoxLabel.Location = new Point( 140, 25 );
+            this.webProxyComboBoxLabel.ForeColor = System.Drawing.Color.DodgerBlue;
+
+            // 
             // WebProxyUC
             // 
             AutoScroll = true;
             AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
             AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             Size = new System.Drawing.Size(570, 320);
+            Controls.Add(webProxyComboBoxLabel);
+            Controls.Add(webProxyComboBox);
             Controls.Add(credentialsGroupBox);
             Controls.Add(addressGroupBox);
             Controls.Add(editWebProxyGroupBox);
@@ -195,5 +215,7 @@ namespace m3u8.download.manager.ui
         private System.Windows.Forms.TextBoxEx passwordTextBox;
         //private System.Windows.Forms.ButtonWithFocusCues testConnectionButton;
         private System.Windows.Forms.Button testConnectionButton;
+        private System.Windows.Forms.Label webProxyComboBoxLabel;
+        private m3u8.download.manager.ui.WebProxySuggestionsComboBox webProxyComboBox;
     }
 }

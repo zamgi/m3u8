@@ -95,6 +95,18 @@ namespace m3u8.download.manager
             }
             return (lst);
         }
+        public static List< X > SelectToList< T, X >( this IList< T > seq, Func< T, X > func )
+        {
+            var lst = new List< X >( seq.Count );
+            foreach ( var t in seq )
+            {
+                lst.Add( func( t ) );
+            }
+            return (lst);
+        }
+        public static List< X > SelectToList< T, X >( this List< T > seq, Func< T, X > func ) => ((IList< T >) seq).SelectToList( func );
+        public static List< X > SelectToList< T, X >( this T[] seq, Func< T, X > func ) => ((IList< T >) seq).SelectToList( func );
+
         public static T[] ToArrayEx< T >( this IReadOnlyList< T > seq )
         {
             var array = new T[ seq.Count ];
@@ -143,6 +155,19 @@ namespace m3u8.download.manager
                 }
             }
         }
+
+#if !(NETCOREAPP)
+        public static bool TryAdd< K, T >( this Dictionary< K, T > dict, K k, T t )
+        {
+            var exists = dict.ContainsKey( k );
+            if ( !exists )
+            {
+                dict.Add( k, t );
+            }
+            return (exists);
+        }
+        public static bool Remove< K, T >( this Dictionary< K, T > dict, K k, out T t ) => dict.TryGetValue( k, out t ) & dict.Remove( k );
+#endif
 
         /// <summary>
         /// Copy user settings from previous application version if necessary
@@ -196,6 +221,22 @@ namespace m3u8.download.manager
                 return (json);
             }
         }
+        public static bool TryFromJSON< T >( string json, out T t  )
+        {
+            try
+            {
+                t = FromJSON< T >( json );
+                    return (true);
+            }
+            catch ( Exception ex )
+            {
+                Debug.WriteLine( ex );
+                t = default;
+                return (false);
+            }
+        }
+        public static T TryFromJSON< T >( string json ) => TryFromJSON< T >( json, out T t ) ? t : default;
+
         public static T FromJSON< T >( string json )
         {
             var ser = new DataContractJsonSerializer( typeof(T) );

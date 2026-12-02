@@ -540,12 +540,13 @@ namespace m3u8.download.manager.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        public global::System.Collections.Specialized.StringCollection OutputFilenameSuggestions {
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string OutputFilenameSuggestionsJSON {
             get {
-                return ((global::System.Collections.Specialized.StringCollection)(this["OutputFilenameSuggestions"]));
+                return ((string)(this["OutputFilenameSuggestionsJSON"]));
             }
             set {
-                this["OutputFilenameSuggestions"] = value;
+                this["OutputFilenameSuggestionsJSON"] = value;
             }
         }
         
@@ -563,12 +564,13 @@ namespace m3u8.download.manager.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
-        public global::System.Collections.Specialized.StringCollection OutputDirectorySuggestions {
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string OutputDirectorySuggestionsJSON {
             get {
-                return ((global::System.Collections.Specialized.StringCollection)(this["OutputDirectorySuggestions"]));
+                return ((string)(this["OutputDirectorySuggestionsJSON"]));
             }
             set {
-                this["OutputDirectorySuggestions"] = value;
+                this["OutputDirectorySuggestionsJSON"] = value;
             }
         }
         
@@ -581,6 +583,30 @@ namespace m3u8.download.manager.Properties {
             }
             set {
                 this["OutputDirectorySuggestionsMaxCount"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("")]
+        public string WebProxySuggestionsJSON {
+            get {
+                return ((string)(this["WebProxySuggestionsJSON"]));
+            }
+            set {
+                this["WebProxySuggestionsJSON"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("25")]
+        public int WebProxySuggestionsMaxCount {
+            get {
+                return ((int)(this["WebProxySuggestionsMaxCount"]));
+            }
+            set {
+                this["WebProxySuggestionsMaxCount"] = value;
             }
         }
         

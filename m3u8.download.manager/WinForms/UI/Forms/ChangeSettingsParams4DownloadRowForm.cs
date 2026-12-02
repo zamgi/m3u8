@@ -357,27 +357,27 @@ namespace m3u8.download.manager.ui
 
         private string OutputFileName
         {
-            get => outputFileNameComboBox.GetCurrentValue();
+            get => outputFileNameComboBox.GetCurrentTextValue();
             set
             {
                 value = value?.Trim();
-                if ( outputFileNameComboBox.GetCurrentValue() != value )
+                if ( outputFileNameComboBox.GetCurrentTextValue() != value )
                 {
                     //---outputFileNameComboBox.TextChanged -= outputFileNameComboBox_TextChanged;
-                    outputFileNameComboBox.SetCurrentValue( value );
+                    outputFileNameComboBox.SetCurrentTextValue( value );
                     //---outputFileNameComboBox.TextChanged += outputFileNameComboBox_TextChanged;
                 }
             }
         }
         private string OutputDirectory
         {
-            get => outputDirectoryComboBox.GetCurrentValue();
+            get => outputDirectoryComboBox.GetCurrentTextValue();
             set
             {
                 value = value?.Trim();
-                if ( outputDirectoryComboBox.GetCurrentValue() != value )
+                if ( outputDirectoryComboBox.GetCurrentTextValue() != value )
                 {
-                    outputDirectoryComboBox.SetCurrentValue( value );
+                    outputDirectoryComboBox.SetCurrentTextValue( value );
                 }
             }
         }

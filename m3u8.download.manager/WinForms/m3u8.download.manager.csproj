@@ -148,7 +148,7 @@
     <Compile Update="UI\Controls\Buttons\ButtonWithDotsText.cs">
       <SubType>Component</SubType>
     </Compile>
-    <Compile Update="UI\Controls\ComboBoxEx\OutputDirectorySuggestionsComboBox.cs">
+    <Compile Update="UI\Controls\ComboBoxEx\OutputFilenameSuggestionsComboBox.cs">
       <SubType>Component</SubType>
     </Compile>
     <Compile Update="UI\Controls\DataGridViewTextBoxColumnEx.cs">
@@ -179,9 +179,6 @@
     <None Update="Properties\Settings.settings">
       <Generator>SettingsSingleFileGenerator</Generator>
       <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
-    <None Update="UI\Controls\ComboBoxEx\%28ComboBoxWithCustomPathPaste.cs%29">
-      <SubType>Component</SubType>
     </None>
   </ItemGroup>
   

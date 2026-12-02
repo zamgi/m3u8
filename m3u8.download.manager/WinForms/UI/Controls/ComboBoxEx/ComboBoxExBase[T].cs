@@ -1,94 +1,123 @@
 ﻿using System.Collections.Generic;
-using System.Collections.Specialized;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.Drawing;
+using System.Drawing.Imaging;
+using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
 
+using m3u8.download.manager;
 using m3u8.download.manager.infrastructure;
 
-using _Resources_ = m3u8.download.manager.Properties.Resources;
+using M = System.Runtime.CompilerServices.MethodImplAttribute;
+using O = System.Runtime.CompilerServices.MethodImplOptions;
 
 namespace System.Windows.Forms
 {
     /// <summary>
     /// 
     /// </summary>
-    internal class ComboBoxEx : ComboBox
+    internal static class WinApi
     {
+        public delegate bool EnumWindowsProc( IntPtr hWnd, IntPtr lParam );
+
         /// <summary>
         /// 
         /// </summary>
-        private static class WinApi
+        [StructLayout(LayoutKind.Sequential)]
+        public struct RECT
         {
-            public delegate bool EnumWindowsProc( IntPtr hWnd, IntPtr lParam );
+            public RECT( in Rectangle rc ) => new RECT() { left = rc.Left, top = rc.Top, right = rc.Right, bottom = rc.Bottom };
 
-            /// <summary>
-            /// 
-            /// </summary>
-            [StructLayout(LayoutKind.Sequential)]
-            public struct RECT
-            {
-                public RECT( in Rectangle rc ) => new RECT() { left = rc.Left, top = rc.Top, right = rc.Right, bottom = rc.Bottom };
+            public int left;
+            public int top;
+            public int right;
+            public int bottom;
 
-                public int left;
-                public int top;
-                public int right;
-                public int bottom;
-
-                public int Height => bottom - top;
-                public int Width => right - left;
-            }
-
-            /// <summary>
-            /// 
-            /// </summary>
-            [StructLayout(LayoutKind.Sequential)]
-            public struct POINT
-            {
-                public int x;
-                public int y;
-            }
-
-            private const string USER32_DLL = "user32.dll";
-            [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool EnumChildWindows( IntPtr hwndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam );
-            [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetClientRect( IntPtr hWnd, out RECT rc );
-            [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetCursorPos( out POINT pt );
-            [DllImport(USER32_DLL)] public static extern int MapWindowPoints( IntPtr hWndFrom, IntPtr hWndTo, ref POINT pt, int cPoints );
-            [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool InvalidateRect( [In] IntPtr hWnd, [In] IntPtr rect, [In] int bErase );
-            [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool InvalidateRect( [In] IntPtr hWnd, [In] ref RECT rect, [In] int bErase );
-            [DllImport(USER32_DLL)] public static extern IntPtr WindowFromDC( [In] IntPtr hDC );
-            [DllImport(USER32_DLL)] public static extern IntPtr SetCursor( [In] IntPtr hCursor );
-
-            public const int WM_PASTE       = 0x0302;
-            public const int EM_SETSEL      = 0x00B1;
-            public const int WM_PAINT       = 0x000F;
-            public const int WM_MOUSEMOVE   = 0x0200;
-            public const int WM_LBUTTONDOWN = 0x0201;
-            public const int WM_LBUTTONUP   = 0x0202;
-            //public const int MK_LBUTTON     = 0x0001;
-
-            public static POINT GetMousePos( IntPtr hWnd, in Point mousePt )
-            {
-                //var suc = GetCursorPos( out var pt ); Debug.Assert( suc );
-                var pt = new POINT() { x = mousePt.X, y = mousePt.Y };
-                var res = MapWindowPoints( IntPtr.Zero, hWnd, ref pt, 1 );
-                return (pt);
-            }
-            public static bool InvalidateRect( IntPtr hWnd, bool eraseBackground = true ) => InvalidateRect( hWnd, IntPtr.Zero, bErase: eraseBackground ? 1 : 0 );
-            public static bool InvalidateRect( IntPtr hWnd, in Rectangle rc, bool eraseBackground = true )
-            {
-                var rect = new RECT( rc );
-                return (InvalidateRect( hWnd, ref rect, bErase: eraseBackground ? 1 : 0 ));
-            }
-            public static ushort LOWORD( int x ) => (ushort) x;
-            public static ushort HIWORD( int x ) => (ushort) (x >> 16);
-            public static int GET_X_LPARAM( IntPtr lp ) => ((int) (short) LOWORD( lp.ToInt32() ));
-            public static int GET_Y_LPARAM( IntPtr lp ) => ((int) (short) HIWORD( lp.ToInt32() ));
-            public static (int x, int y) GET_XY_LPARAM( IntPtr lp ) => (GET_X_LPARAM( lp ), GET_Y_LPARAM( lp ));
+            public int Height => bottom - top;
+            public int Width => right - left;
         }
 
+        /// <summary>
+        /// 
+        /// </summary>
+        [StructLayout(LayoutKind.Sequential)]
+        public struct POINT
+        {
+            public int x;
+            public int y;
+        }
+
+        private const string USER32_DLL = "user32.dll";
+        [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool EnumChildWindows( IntPtr hwndParent, EnumWindowsProc lpEnumFunc, IntPtr lParam );
+        [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetClientRect( IntPtr hWnd, out RECT rc );
+        [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool GetCursorPos( out POINT pt );
+        [DllImport(USER32_DLL)] public static extern int MapWindowPoints( IntPtr hWndFrom, IntPtr hWndTo, ref POINT pt, int cPoints );
+        [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool InvalidateRect( [In] IntPtr hWnd, [In] IntPtr rect, [In] int bErase );
+        [DllImport(USER32_DLL)][return: MarshalAs(UnmanagedType.Bool)] public static extern bool InvalidateRect( [In] IntPtr hWnd, [In] ref RECT rect, [In] int bErase );
+        [DllImport(USER32_DLL)] public static extern IntPtr WindowFromDC( [In] IntPtr hDC );
+        [DllImport(USER32_DLL)] public static extern IntPtr SetCursor( [In] IntPtr hCursor );
+
+        public const int WM_PASTE       = 0x0302;
+        public const int EM_SETSEL      = 0x00B1;
+        public const int WM_PAINT       = 0x000F;
+        public const int WM_MOUSEMOVE   = 0x0200;
+        public const int WM_LBUTTONDOWN = 0x0201;
+        public const int WM_LBUTTONUP   = 0x0202;
+        //public const int MK_LBUTTON     = 0x0001;
+
+        public static POINT GetMousePos( IntPtr hWnd, in Point mousePt )
+        {
+            //var suc = GetCursorPos( out var pt ); Debug.Assert( suc );
+            var pt = new POINT() { x = mousePt.X, y = mousePt.Y };
+            var res = MapWindowPoints( IntPtr.Zero, hWnd, ref pt, 1 );
+            return (pt);
+        }
+        public static bool InvalidateRect( IntPtr hWnd, bool eraseBackground = true ) => InvalidateRect( hWnd, IntPtr.Zero, bErase: eraseBackground ? 1 : 0 );
+        public static bool InvalidateRect( IntPtr hWnd, in Rectangle rc, bool eraseBackground = true )
+        {
+            var rect = new RECT( rc );
+            return (InvalidateRect( hWnd, ref rect, bErase: eraseBackground ? 1 : 0 ));
+        }
+        public static ushort LOWORD( int x ) => (ushort) x;
+        public static ushort HIWORD( int x ) => (ushort) (x >> 16);
+        public static int GET_X_LPARAM( IntPtr lp ) => ((int) (short) LOWORD( lp.ToInt32() ));
+        public static int GET_Y_LPARAM( IntPtr lp ) => ((int) (short) HIWORD( lp.ToInt32() ));
+        public static (int x, int y) GET_XY_LPARAM( IntPtr lp ) => (GET_X_LPARAM( lp ), GET_Y_LPARAM( lp ));
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    internal interface IItemComboBox
+    {
+        string AsText();
+    }
+    /// <summary>
+    /// 
+    /// </summary>
+    internal interface IItemsHolder4ComboBox< T > where T : IItemComboBox
+    {
+        IList< T > GetItems();
+        int Count { get; }
+        T this[ int index ] { get; }
+        bool IsAllowDeleteItemInDropDownList( int index );
+        bool TryGet( int index, out T t );
+        void Add( T t );
+        bool Contains( T t );
+        int IndexOf( T t );
+        bool Remove( T t );
+        void RemoveAt( int index );
+        void Insert( int index, T t );        
+        void Clear();
+    }
+
+    /// <summary>
+    /// 
+    /// </summary>
+    internal abstract class ComboBoxExBase< T > : ComboBox where T : IItemComboBox
+    {
         /// <summary>
         /// 
         /// </summary>
@@ -100,14 +129,81 @@ namespace System.Windows.Forms
 
         public const int DEFAULT_MaxDropDownItems = 25;
 
-        #region [.field's.]
-        private bool             _SkipOnSelectedValueChanged;
-        private StringCollection _ItemsValues;
-        private int              _ItemsValuesMaxCount;
+        #region [.Bitmaps/Icons as base64-strings.]
+        private static string Resource_Bitmap_Undo => @"iVBORw0KGgoAAAANSUhEUgAAACQAAAAkCAYAAADhAJiYAAAAAXNSR0IArs4c6QAAAARnQU1BAACx
+jwv8YQUAAAElSURBVFhH7dQ/S0JhFIDxm1EO0RJBtDU2tUVEW18h3PwAfYIc2iUSoa2lNYKmoNaG
+aGgXF7eCahMUWqSingNeOBze+39ROA/8cPC9h6NXb+R5nufNWVvT15npFTO11B/yLLWJY9ygjzF+
+MMEHnnCOQ9RQOlkobak93OEX8dks72hhBYXTg/RS67iGfr+oTxyhUHaILNWA3Ab7XuwLPTzjBW8I
+nYtdYgm5Cg0IGaKDXSzCJt9oE48IXf+AOjILXax94wyryNsB5Bu0s26xgNTsRZZ86jIt4wp23glS
+sxdYVZ9TF9Dz5DGxjcT04SRVlpJbJL8fPe8eiemDaaostYER9LwdBNOHslRZ6hR6VhvB9KE8yi61
+hgG62Efmv83zPM/z5qMo+gfy+MBaSkkUWAAAAABJRU5ErkJggg==";
+
+        private static string Resource_BitmapIcon_SortAsc => @"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAAXNSR0IArs4c6QAAAARnQU1BAACx
+jwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAA2SURBVDhPYxgF+EHCggP/oUzSAUgzDEOFiAfI
+mkk2BJtmGIYqwQ3+//7wnxCGKh0FwwkwMAAANulPIlqIupUAAAAASUVORK5CYII=";
+
+        private static string Resource_BitmapIcon_Delete => @"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAABGdBTUEAALGPC/xhBQAAArpJREFU
+OE9j+P//P0UYQkAAIxAzQzE2AJJnA2IOIGYCCdTX1yMMSNHSMn/e2/30aEb6Vnlubv5weXnGy23N
+DM/7uxlMhYQYFbi4hI/GRu88U5j33IyPzwGohQnZAJbn3R3P/xw/8P/X4b3/t6UkHZDh5BS0MzFi
+tDM2YpTn4hI5npZy6NuOTf+/rlv2f2ds1EugHi5kA5i3R0Xu+LZ+xf+fW9b+/7Ft/f8NMdGHpNg5
+ROS4uESPpSQd/rp++f9P86f/fz25+/9UM5N9QD2cKF4AOltwc2jwwU9zp/7/tmjW/89L5v1fHhx0
+9FBC/NHPi+f8fz+h4/+zpur/My3MjomwsEgCtTCiGKDNz88IdLbQak/3w6/bGv5/6Gz5/66/6/+7
+iT3/X9WW/79fkPV/mqEBWLMyKxsoQFED8VhqKoOFsjKjFAeH2Hxrq2NPczP/P83J+P84I+X/7bjo
+//1aWqeEWVhkgEqZNjq7gPWgGHArJwdsADDAxDf5+R27ExX1/7qP9/8r7h7/z7u4/J9ibHxKiJlZ
+FqiUab2jE1gPigGgqAIGmNih0NAjDzIz/1/z8vp/ws7+/0k7u/9n7e3+n/f0/D9JT++EIBOTrBIL
+C0Y6AGs+GBJy5F5q2v8rHh7/j9jY/O+QVzgFxKcPm5n9Pw7EJx0c/vdqap0SYGKSB+lBNoB9n6/v
+3ttJSf8vAp17yNLqf5eC4nGgn2WBzpZrlZY5uVdf//9BPb3/Rywt/zfJyR0G6uFFNoDrpJvby9P2
+9v/3m5qCbAZplgaKg5zKBLRRrkFc4tQOdY3/29XU/k8Ul3gDFBdCNoDZgpfXdbaq6qtWWdkDIM2g
+qAKF9nonJwYlFlYmfqCzywUFD3ULC7/RYmEJAOphRQlEIABlIl4g5gJicDyjAZBrQPJCQMwKEoAb
+AGKQg/fv388AAHMhfFDSYX7PAAAAAElFTkSuQmCC";
+
+        private static string ToBase64String( Image img )
+        {
+            byte[] bytes;
+            using ( var ms = new System.IO.MemoryStream() )
+            {
+                var format = (img.RawFormat.Guid == ImageFormat.Icon.Guid) ? ImageFormat.Png : img.RawFormat;
+                img.Save( ms, format );
+                ms.Flush();
+                bytes = ms.ToArray();
+            }
+
+            var base64String = Convert.ToBase64String( bytes, Base64FormattingOptions.InsertLineBreaks );
+            return (base64String);
+        }
+        private static Image FromBase64String( string base64String )
+        {
+            var bytes = Convert.FromBase64String( base64String );
+            using var ms = new MemoryStream( bytes );
+            var img = Image.FromStream( ms, useEmbeddedColorManagement: true, validateImageData: true );
+            return (img);
+        }
         #endregion
 
+        #region [.cctor().]
+        private static Image _UndoImage, _SortAscImage, _DeleteImage;
+        static ComboBoxExBase()
+        {
+            //var undo_Base64String     = ToBase64String( _Resources_.undo );
+            //var sort_asc_Base64String = ToBase64String( _Resources_.sort_asc );
+            //var delete_Base64String   = ToBase64String( _Resources_.delete );
+
+            _UndoImage    = FromBase64String( Resource_Bitmap_Undo );
+            _SortAscImage = FromBase64String( Resource_BitmapIcon_SortAsc );
+            _DeleteImage  = FromBase64String( Resource_BitmapIcon_Delete );
+        }
+        #endregion
+
+        #region [.field's.]
+        private bool                  _SkipOnSelectedValueChanged;
+        private IItemsHolder4ComboBox< T > _ItemsValues;
+        private int                   _ItemsValuesMaxCount;
+        #endregion
+
+        public IItemsHolder4ComboBox< T > ItemsValues => _ItemsValues;
+
         #region [.ctor().]
-        protected ComboBoxEx( StringCollection itemsValues, int itemsValuesMaxCount, Action< StringCollection > setItemsValues2OutIfNullAction, bool allowClearHistoryMenu = true )
+        protected ComboBoxExBase( IItemsHolder4ComboBox< T > itemsValues, int itemsValuesMaxCount, bool allowClearHistoryMenu = true )
         {
             if ( this.DesignMode ) return;
 
@@ -115,9 +211,8 @@ namespace System.Windows.Forms
             this.MaxDropDownItems = DEFAULT_MaxDropDownItems;
             this.DrawMode         = DrawMode.OwnerDrawFixed;
 
-            _ItemsValues         = itemsValues ?? new StringCollection();
+            _ItemsValues         = itemsValues;
             _ItemsValuesMaxCount = itemsValuesMaxCount;
-            if ( itemsValues == null ) setItemsValues2OutIfNullAction( _ItemsValues );
 
             #region [.context-menu.]
             if ( allowClearHistoryMenu )
@@ -125,9 +220,9 @@ namespace System.Windows.Forms
                 var contextMenu = new ContextMenuStrip();
                     contextMenu.SuspendLayout();
                     contextMenu.Opening += ContextMenu_Opening;
-                var sortMenuItem = new ToolStripMenuItem() { Text = "Sort history", Image = _Resources_.sort_asc };
+                var sortMenuItem = new ToolStripMenuItem() { Text = "Sort history", Image = _SortAscImage /*_Resources_.sort_asc*/ };
                 sortMenuItem.Click += new EventHandler( SortMenuItem_Click );
-                var clearMenuItem = new ToolStripMenuItem() { Text = "Clear history", Image = _Resources_.delete };
+                var clearMenuItem = new ToolStripMenuItem() { Text = "Clear history", Image = _DeleteImage /*_Resources_.delete*/ };
                     clearMenuItem.Click += new EventHandler( ClearMenuItem_Click );
                     contextMenu.Items.AddRange( [ sortMenuItem, clearMenuItem ] );
                 this.ContextMenuStrip = contextMenu;
@@ -145,9 +240,9 @@ namespace System.Windows.Forms
         /// </summary>
         private sealed class EditNativeWindow : NativeWindow
         {
-            private ComboBoxEx _Parent;
-            public EditNativeWindow( ComboBoxEx parent ) => _Parent = parent;
-            public static void _AssignHandle_( ComboBoxEx parent, IntPtr hWnd ) => (new EditNativeWindow( parent )).AssignHandle( hWnd );
+            private ComboBoxExBase< T > _Parent;
+            public EditNativeWindow( ComboBoxExBase< T > parent ) => _Parent = parent;
+            public static void _AssignHandle_( ComboBoxExBase< T > parent, IntPtr hWnd ) => (new EditNativeWindow( parent )).AssignHandle( hWnd );
 
             protected override void WndProc( ref Message m )
             {
@@ -254,7 +349,7 @@ namespace System.Windows.Forms
                             {               
                                 base.WndProc( ref m );
 
-                                _Parent.Clear();
+                                _Parent.ClearText();
                                 WinApi.InvalidateRect( m.HWnd );
 
                                 m.Result = IntPtr.Zero;
@@ -324,7 +419,7 @@ namespace System.Windows.Forms
         }
         #endregion
 
-        protected virtual bool Fill_ItemsValues( StringCollection itemsValues ) => false;
+        protected virtual bool Fill_ItemsValues( IItemsHolder4ComboBox< T > itemsValues ) => false;
         protected override void CreateHandle()
         {
             base.CreateHandle();
@@ -352,52 +447,53 @@ namespace System.Windows.Forms
         private DropdownNativeWindow _DropdownNativeWindow;
         protected override void OnDrawItem( DrawItemEventArgs e )
         {
+            //if ( (this.DropDownStyle == ComboBoxStyle.DropDownList) && e.State.HasFlag( DrawItemState.Selected ) && e.State.HasFlag( DrawItemState.ComboBoxEdit ) )
+            //{
+            //    using var bkbr = new SolidBrush( this.BackColor /*e.BackColor*/ );
+            //    e.Graphics.FillRectangle( bkbr, e.Bounds );
+            //}
+            //else
+            //{
             e.DrawBackground();
+            //}
             e.DrawFocusRectangle();
 
+            if ( e.Index < 0 ) return;
             var itemText = this.Items[ e.Index ]?.ToString();
-            if ( !itemText.IsNullOrEmpty() )
-            {                
-                var gr = e.Graphics;
+            if ( itemText.IsNullOrEmpty() ) return;
 
-                #region [.init DropdownNativeWindow.]
-                var hDC = gr.GetHdc();
-                var hWnd = WinApi.WindowFromDC( hDC ); Debug.Assert( hWnd != IntPtr.Zero );
-                gr.ReleaseHdc( hDC );
+            var gr = e.Graphics;
 
-                if ( _DropdownNativeWindow == null )
-                {
-                    _DropdownNativeWindow = DropdownNativeWindow._AssignHandle_( this, hWnd, _Resources_.undo, this.Items.Count );
-                }
-                else if ( _DropdownNativeWindow.Handle != hWnd )
-                {
-                    _DropdownNativeWindow.ReleaseHandle();
-                    _DropdownNativeWindow.AssignHandle( hWnd );
-                }
-                #endregion
+            #region [.init DropdownNativeWindow.]
+            var hDC = gr.GetHdc();
+            var hWnd = WinApi.WindowFromDC( hDC ); Debug.Assert( hWnd != IntPtr.Zero );
+            gr.ReleaseHdc( hDC );
 
-                var itemBounds      = e.Bounds;
-                var isMarkAsDeleted = _DropdownNativeWindow.IsMarkAsDeleted( e.Index );
-                var foreColor       = isMarkAsDeleted ? (e.State.HasFlag( DrawItemState.Selected ) ? ControlPaint.Dark( e.ForeColor, 0.001f ) : Color.Silver) : e.ForeColor;
-                PaintDropdownItem( gr, foreColor, e.Font, itemBounds, isMarkAsDeleted, itemText );
-                #region comm.
-                /*
-                using ( var br   = new SolidBrush( isMarkAsDeleted ? ControlPaint.Dark( e.ForeColor, 0.001f ) : e.ForeColor ) )
-                using ( var font = new Font( e.Font, isMarkAsDeleted ? FontStyle.Strikeout : FontStyle.Regular ) )
-                {
-                    gr.DrawString( itemText, font, br, itemBounds );
-                }
-                */ 
-                #endregion
+            if ( _DropdownNativeWindow == null )
+            {
+                _DropdownNativeWindow = DropdownNativeWindow._AssignHandle_( this, hWnd, _UndoImage /*_Resources_.undo*/, this.Items.Count );
+            }
+            else if ( _DropdownNativeWindow.Handle != hWnd )
+            {
+                Debug.WriteLine( $"_DropdownNativeWindow.Handle={_DropdownNativeWindow.Handle}, hWnd={hWnd}" );
+                _DropdownNativeWindow.ReleaseHandle();
+                _DropdownNativeWindow.AssignHandle( hWnd );                
+            }
+            #endregion
 
-                if ( e.State.HasFlag( DrawItemState.Selected ) )
-                {
-                    _DropdownNativeWindow.DrawClearButton( itemBounds, e.Index, e.ForeColor, e.BackColor, e.Font );
-                }
-                else
-                {
-                    WinApi.InvalidateRect( hWnd, itemBounds );
-                }
+            var isAllowDeleteItemInDropDownList = _ItemsValues.IsAllowDeleteItemInDropDownList( e.Index );
+            var itemBounds      = e.Bounds;
+            var isMarkAsDeleted = isAllowDeleteItemInDropDownList && _DropdownNativeWindow.IsMarkAsDeleted( e.Index );
+            var foreColor       = isMarkAsDeleted ? (e.State.HasFlag( DrawItemState.Selected ) ? ControlPaint.Dark( e.ForeColor, 0.001f ) : Color.Silver) : e.ForeColor;
+            PaintDropdownItem( gr, foreColor, e.Font, itemBounds, isMarkAsDeleted, itemText );
+
+            if ( isAllowDeleteItemInDropDownList && e.State.HasFlag( DrawItemState.Selected ) && !e.State.HasFlag( DrawItemState.ComboBoxEdit ) )
+            {
+                _DropdownNativeWindow.DrawClearButton( itemBounds, e.Index, e.ForeColor, e.BackColor, e.Font );
+            }
+            else
+            {
+                WinApi.InvalidateRect( hWnd, itemBounds );
             }
         }
         private void PaintDropdownItem( Graphics gr, Color foreColor, Font font, in Rectangle itemBounds, bool isMarkAsDeleted, int itemIndex )
@@ -425,19 +521,47 @@ namespace System.Windows.Forms
                 var removedItemIndecies = _DropdownNativeWindow.GetMarkAsDeletedItemIndexes().ToList();
                 if ( removedItemIndecies.Any() )
                 {
-                    var selectedText = this.Text;
-
-                    foreach ( var itemIndex in removedItemIndecies )
+                    if ( this.DropDownStyle == ComboBoxStyle.DropDownList )
                     {
-                        var itemText = this.Items[ itemIndex ]?.ToString();
-                        Remove( itemText );
+                        removedItemIndecies.Sort( (x, y) => y.CompareTo( x ) );
 
-                        Debug.WriteLine( $"RemoveItemFromDropdownList: {itemIndex} => '{itemText}'" );
+                        var t = this.GetCurrentValue();
+                        foreach ( var itemIndex in removedItemIndecies )
+                        {
+                            var isAllow = _ItemsValues.IsAllowDeleteItemInDropDownList( itemIndex );
+                            if ( !isAllow ) continue;
+
+                            //only for debug.
+                            var itemText = this.Items[ itemIndex ]?.ToString();
+
+                            _ItemsValues.RemoveAt( itemIndex );
+
+                            _SkipOnSelectedValueChanged = true;
+                            {
+                                this.Items.RemoveAt( itemIndex );
+                            }
+                            _SkipOnSelectedValueChanged = false;
+
+                            Debug.WriteLine( $"RemoveItemFromDropdownList: {itemIndex} => '{itemText}'" );
+                        }
+                        this.SetCurrentValue( t );
                     }
+                    else
+                    {
+                        var selectedText = this.Text;
+                        foreach ( var itemIndex in removedItemIndecies )
+                        {                            
+                            var itemText = this.Items[ itemIndex ]?.ToString();
+                            Remove( itemText );
 
-                    this.Text = selectedText;
+                            Debug.WriteLine( $"RemoveItemFromDropdownList: {itemIndex} => '{itemText}'" );
+                        }
+                        this.Text = selectedText;
+                    }
                 }
             }
+
+            /*if ( this.DropDownStyle == ComboBoxStyle.DropDownList ) ?*/ this.Invalidate( invalidateChildren: true );
         }
         //private void RemoveItemFromDropdownList( int itemIndex )
         //{
@@ -455,9 +579,13 @@ namespace System.Windows.Forms
         /// </summary>
         private sealed class DropdownNativeWindow : NativeWindow
         {
-            private ComboBoxEx _Parent;
-            public DropdownNativeWindow( ComboBoxEx parent ) => _Parent  = parent;
-            public static DropdownNativeWindow _AssignHandle_( ComboBoxEx parent, IntPtr hWnd, Image undoImg, int itemCount )
+            private ComboBoxExBase< T > _Parent;
+            public DropdownNativeWindow( ComboBoxExBase< T > parent )
+            {
+                _Parent = parent;
+                ResetItemBounds();
+            }
+            public static DropdownNativeWindow _AssignHandle_( ComboBoxExBase< T > parent, IntPtr hWnd, Image undoImg, int itemCount )
             {
                 var nw = new DropdownNativeWindow( parent ) { _UndoImg = undoImg };
                 nw.AssignHandle( hWnd );
@@ -481,7 +609,7 @@ namespace System.Windows.Forms
                 _Font       = font;
                 DrawClearButton( this.Handle );
             }
-            public void ResetItemBounds() => _ItemBounds = Rectangle.Empty;
+            public void ResetItemBounds() => _ItemBounds = new Rectangle(-100_000, -100_000, 0, 0); //_ItemBounds = Rectangle.Empty;
             public void SetItemsCount( int itemCount ) => _ItemIndex2DelState = new bool[ itemCount ];
             public bool IsMarkAsDeleted( int itemIndex ) => _ItemIndex2DelState[ itemIndex ];
             public IEnumerable< int > GetMarkAsDeletedItemIndexes()
@@ -516,7 +644,7 @@ namespace System.Windows.Forms
                             if ( inClearButton != _LastMouseMove_InClearButton )
                             {
                                 _LastMouseMove_InClearButton = inClearButton;
-                                DrawClearButton( m.HWnd, rc, mouseCursorInButton: inClearButton );
+                                DrawClearButton( m.HWnd, GetClearButtonRect4Draw( rc ), mouseCursorInButton: inClearButton );
                             }
                             if ( inClearButton )
                             {
@@ -537,7 +665,7 @@ namespace System.Windows.Forms
 
                                 base.WndProc( ref m );
 
-                                DrawClearButton( m.HWnd, rc, mouseCursorInButton: true );
+                                DrawClearButton( m.HWnd, GetClearButtonRect4Draw( rc ), mouseCursorInButton: true );
                                 m.Result = IntPtr.Zero;
                                 return;
                             }
@@ -571,7 +699,7 @@ namespace System.Windows.Forms
                                     gr.FillRectangle( brush, _ItemBounds );
                                     var foreColor = isMarkAsDeleted ? ControlPaint.Dark( _ForeColor, 0.001f ) : _ForeColor;
                                     _Parent.PaintDropdownItem( gr, foreColor, _Font, _ItemBounds, isMarkAsDeleted, _ItemIndex );
-                                    DrawClearButton( gr, rc, mouseCursorInButton: true );
+                                    DrawClearButton( gr, GetClearButtonRect4Draw( rc ), mouseCursorInButton: true );
                                 }
 
                                 m.Result = IntPtr.Zero;
@@ -588,7 +716,7 @@ namespace System.Windows.Forms
             private void DrawClearButton( IntPtr hWnd, bool eraseBackground = true )
             {                
                 var pt = WinApi.GetMousePos( hWnd, Control.MousePosition );
-                var rc = GetClearButtonRect();
+                var rc = GetClearButtonRect4Draw( GetClearButtonRect() );
                 var mouseCursorInButton = rc.Contains( pt.x, pt.y ); 
 
                 DrawClearButton( hWnd, rc, mouseCursorInButton, eraseBackground );
@@ -636,10 +764,29 @@ namespace System.Windows.Forms
                     gr.FillRectangle( brush, buttonRect );
                 }
             }
+            //private RectangleF GetClearButtonRect( )
+            //{
+            //    const int PAD = 3; //4; //
+            //    return (new RectangleF( _ItemBounds.Left + (_ItemBounds.Width - _ItemBounds.Height + PAD), 
+            //                            _ItemBounds.Top + PAD, 
+            //                            _ItemBounds.Height - 2*PAD, 
+            //                            _ItemBounds.Height - 2*PAD ));
+            //}
             private RectangleF GetClearButtonRect()
             {
-                const int PAD = 3; //4;
-                return (new RectangleF( _ItemBounds.Left + (_ItemBounds.Width - _ItemBounds.Height + PAD), _ItemBounds.Top + PAD, _ItemBounds.Height - 2*PAD, _ItemBounds.Height - 2*PAD ));
+                //const int PAD = 3; //4; //
+                return (new RectangleF( _ItemBounds.Left + (_ItemBounds.Width - _ItemBounds.Height /* + pad*/),
+                                        _ItemBounds.Top /* + pad*/,
+                                        _ItemBounds.Height /* - 2*pad*/,
+                                        _ItemBounds.Height /* - 2*pad*/ ));
+            }
+            [M(O.AggressiveInlining)] private static RectangleF GetClearButtonRect4Draw( in RectangleF rc )
+            {
+                const int PAD = 3; //4; //
+                return (new RectangleF( rc.Left + PAD,
+                                        rc.Top  + PAD,
+                                        rc.Height - 2*PAD,
+                                        rc.Height - 2*PAD ));
             }
         }
         #endregion
@@ -649,6 +796,19 @@ namespace System.Windows.Forms
         public string PlaceHolderText { get; set; }
         public bool   DrawClearButton { get; set; } = true;
 
+        private bool TryGetItem( string val, out T t, out int idx )
+        {
+            var idx_0 = -1;
+            t = _ItemsValues.GetItems().FirstOrDefault( t => 
+            {
+                idx_0++;
+                var is_equal = (string.Compare( t.AsText(), val, StringComparison.InvariantCultureIgnoreCase ) == 0);
+                return (is_equal); /*t.AsText() == val*/
+            });
+            idx = idx_0;
+            return (t != null);
+        }
+
         public void   Refill( bool selectFirstItem = false )
         {
             _SkipOnSelectedValueChanged = true;
@@ -657,10 +817,10 @@ namespace System.Windows.Forms
 
                 CutToMaxCount();
 
-                foreach ( var val in _ItemsValues.Cast< string >() )
+                foreach ( var item in _ItemsValues.GetItems() )
                 {
-                    //if ( !val.IsNullOrWhiteSpace() )
-                    this.Items.Add( val );
+                    //if ( !item.AsText().IsNullOrWhiteSpace() )
+                    this.Items.Add( item.AsText() );
                 }
                 if ( selectFirstItem && (0 < this.Items.Count) )
                 {
@@ -669,7 +829,7 @@ namespace System.Windows.Forms
             }
             _SkipOnSelectedValueChanged = false;
         }
-        public void   Refill( IEnumerable< string > strings )
+        public void   Refill( IEnumerable< T > strings )
         {
             _ItemsValues.Clear();
             if ( strings != null )
@@ -681,20 +841,19 @@ namespace System.Windows.Forms
             }
             Refill();
         }
-        public void   AddToHead( string val, bool raiseOnSelectedValueChanged = false )
+        public void   AddToHead( T t, bool raiseOnSelectedValueChanged = false )
         {
-            if ( SkipAddToList || val.IsNullOrWhiteSpace() )
+            string val;
+            if ( SkipAddToList || (val = t.AsText()).IsNullOrWhiteSpace() )
             {
                 return;
             }
 
             _SkipOnSelectedValueChanged = true;
             {
-                if ( _ItemsValues.Contains( val ) )
-                {
-                    _ItemsValues.Remove( val );
-                }
-                _ItemsValues.Insert( 0, val );
+                //if ( _ItemsValues.Contains( t ) ) _ItemsValues.Remove( t );
+                var suc = _ItemsValues.Remove( t );
+                _ItemsValues.Insert( 0, t );
 
                 var idx = this.Items.IndexOf( val );
                 if ( idx != -1 )
@@ -711,20 +870,49 @@ namespace System.Windows.Forms
                 base.OnSelectedValueChanged( EventArgs.Empty );
             }
         }
-        public void   Remove( string val )
+        private void  AddToHead( string val, bool raiseOnSelectedValueChanged = false )
         {
+            if ( SkipAddToList || val.IsNullOrWhiteSpace() )
+            {
+                return;
+            }
+
+            if ( !TryGetItem( val, out var t, out var idx_1 ) )
+            {
+                return;
+            }
+            
+            //if ( _ItemsValues.Contains( t ) ) _ItemsValues.Remove( t );
+            _ItemsValues.RemoveAt( idx_1 ); //_ItemsValues.Remove( t );
+            _ItemsValues.Insert( 0, t );
+
+            _SkipOnSelectedValueChanged = true;
+            {
+                var idx = this.Items.IndexOf( val );
+                if ( idx != -1 ) this.Items.RemoveAt( idx );
+                this.Items.Insert( 0, val );
+                this.SelectedIndex = 0;
+            }
+            _SkipOnSelectedValueChanged = false;
+
+            if ( raiseOnSelectedValueChanged )
+            {
+                base.OnSelectedValueChanged( EventArgs.Empty );
+            }
+        }
+        public void   Remove( T t )
+        {
+            var val = t.AsText();
             if ( val.IsNullOrWhiteSpace() )
             {
                 return;
             }
 
+            //if ( _ItemsValues.Contains( t ) ) _ItemsValues.Remove( t );
+            var suc = _ItemsValues.Remove( t );
+
             _SkipOnSelectedValueChanged = true;
             {
-                if ( _ItemsValues.Contains( val ) )
-                {
-                    _ItemsValues.Remove( val );
-                }
-
                 var idx = this.Items.IndexOf( val );
                 if ( idx != -1 )
                 {
@@ -733,41 +921,56 @@ namespace System.Windows.Forms
             }
             _SkipOnSelectedValueChanged = false;
         }
-        public void   Remove( IEnumerable< string > vals )
+        private void  Remove( string val )
         {
-            foreach ( var val in vals )
+            if ( val.IsNullOrWhiteSpace() )
             {
-                Remove( val );
+                return;
+            }
+
+            if ( !TryGetItem( val, out var t, out var idx_1 ) )
+            {
+                return;
+            }
+            //if ( _ItemsValues.Contains( t ) ) _ItemsValues.Remove( t );
+            _ItemsValues.RemoveAt( idx_1 ); //_ItemsValues.Remove( t );
+
+            _SkipOnSelectedValueChanged = true;
+            {
+                var idx = this.Items.IndexOf( val );
+                if ( idx != -1 )
+                {
+                    this.Items.RemoveAt( idx );
+                }
+            }
+            _SkipOnSelectedValueChanged = false;
+        }
+        public void   Remove( IEnumerable< T > vals )
+        {
+            foreach ( var t in vals )
+            {
+                Remove( t );
             }
         }
-        public string GetHeadValue() => ((0 < this.Items.Count) ? ((string) this.Items[ 0 ]) : null);
-        public string GetCurrentValue() => this.Text.Trim();
-        public void   SetCurrentValue( string val ) => this.Text = val?.Trim();
-        public void   SetCurrentValue( IEnumerable< string > vals, string separator ) => this.Text = string.Join( separator, vals );
+        //---public string GetHeadValue() => ((0 < this.Items.Count) ? ((string) this.Items[ 0 ]) : null);
+        public T GetCurrentValue() => (this.SelectedIndex != -1) && _ItemsValues.TryGet( this.SelectedIndex,out var t ) ? t : default;
+                                 //=> (this.SelectedIndex != -1) ? _ItemsValues[ this.SelectedIndex ] : default;
+        public string GetCurrentTextValue() => this.Text.Trim();
+        public void   SetCurrentTextValue( string t ) => this.Text = t;
+        public void   SetCurrentValue( T t/*, bool raiseOnSelectedValueChanged = true*/ )
+        {
+            //_SkipOnSelectedValueChanged = !raiseOnSelectedValueChanged;
+            this.Text = t?.AsText();
+            //_SkipOnSelectedValueChanged = false;
+        }
+        public void   SetCurrentValue( IEnumerable< T > vals, string separator ) => this.Text = string.Join( separator, vals.Select( t => t.AsText() ) );
         public void   SetCurrentValueEmpty() { this.SelectedIndex = -1; this.Text = string.Empty; }
-        public void   Clear()
+        public void   ClearText()
         {
             this.Text = null;
             ClearButtonClick?.Invoke( this, EventArgs.Empty );
         }
         //public (int cnt_1, int cnt_2) GetCounts() => (_ItemsValues.Count, this.Items.Count);
-
-        public void WTF( StringCollection sc_4_fill, Func< StringCollection > set_sc_IfNullAction )
-        {
-            if ( sc_4_fill == null ) sc_4_fill = set_sc_IfNullAction();
-
-            var cnt_1 = _ItemsValues.Count;
-            //(int cnt_1, int cnt_2) = (_ItemsValues.Count, this.Items.Count);
-            var cnt_0 = sc_4_fill.Count;
-            if (/* cnt_1 != cnt_2 ||*/ cnt_0 != cnt_1 )
-            {
-                sc_4_fill.Clear();
-                foreach ( var val in _ItemsValues.Cast< string >() )
-                {
-                    sc_4_fill.Add( val );
-                }
-            }
-        }
 
         private void CutToMaxCount()
         {
@@ -788,19 +991,15 @@ namespace System.Windows.Forms
         {
             Before_ClearMenuItemClick();
 
-            var lst = new List< string >( _ItemsValues.Count );
-            foreach ( var s in _ItemsValues.Cast< string >() )
-            {
-                lst.Add( s );
-            }
-            lst.Sort( (x, y) => string.Compare( x, y, StringComparison.InvariantCultureIgnoreCase ) );
-            Refill( lst );
+            var items = _ItemsValues.GetItems().ToList( _ItemsValues.Count );
+            items.Sort( (x, y) => string.Compare( x.AsText(), y.AsText(), StringComparison.InvariantCultureIgnoreCase ) );
+            Refill( items );
         }
         private void ClearMenuItem_Click( object sender, EventArgs e )
         {
             Before_ClearMenuItemClick();
 
-            var val = GetCurrentValue();// GetHeadValue();
+            var val = GetCurrentTextValue();// GetHeadValue();
 
             _SkipOnSelectedValueChanged = true;
             {

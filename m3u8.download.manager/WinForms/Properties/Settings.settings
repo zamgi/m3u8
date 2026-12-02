@@ -139,16 +139,32 @@
       <Value Profile="(Default)">True</Value>
     </Setting>
 
+    <!--
     <Setting Name="OutputFilenameSuggestions" Type="System.Collections.Specialized.StringCollection" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    -->
+    <Setting Name="OutputFilenameSuggestionsJSON" Type="System.String" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
     <Setting Name="OutputFilenameSuggestionsMaxCount" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">25</Value>
     </Setting>
+    <!--
     <Setting Name="OutputDirectorySuggestions" Type="System.Collections.Specialized.StringCollection" Scope="User">
       <Value Profile="(Default)" />
     </Setting>
+    -->
+    <Setting Name="OutputDirectorySuggestionsJSON" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
     <Setting Name="OutputDirectorySuggestionsMaxCount" Type="System.Int32" Scope="User">
+      <Value Profile="(Default)">25</Value>
+    </Setting>
+    <Setting Name="WebProxySuggestionsJSON" Type="System.String" Scope="User">
+      <Value Profile="(Default)" />
+    </Setting>
+    <Setting Name="WebProxySuggestionsMaxCount" Type="System.Int32" Scope="User">
       <Value Profile="(Default)">25</Value>
     </Setting>
 

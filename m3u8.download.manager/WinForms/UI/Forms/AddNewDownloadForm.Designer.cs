@@ -205,28 +205,9 @@ namespace m3u8.download.manager.ui
             this.outputFileNameComboBox.Location = new System.Drawing.Point(67, 6);
             this.outputFileNameComboBox.Size = new System.Drawing.Size(539, 18);
             this.outputFileNameComboBox.TabIndex = 1;
-            //---this.outputFileNameComboBox.WordWrap = false;
             this.outputFileNameComboBox.PlaceHolderText = "output file name";
-            //---this.outputFileNameComboBox.ClearButtonColor = System.Drawing.Color.Gray; //System.Drawing.Color.DodgerBlue;
-            //this.outputFileNameComboBox.ClearButtonColorHover = System.Drawing.Color.Blue;
-            //---this.outputFileNameComboBox.ClearButtonBackcolor = System.Drawing.Color.White;// Smoke;
-            //---this.outputFileNameComboBox.ClearButtonBackcolorHover = System.Drawing.Color.White;// Smoke;
             this.outputFileNameComboBox.ClearButtonClick += new System.EventHandler(this.outputFileNameComboBox_ClearButtonClick);
             this.outputFileNameComboBox.TextChanged += new System.EventHandler(this.outputFileNameComboBox_TextChanged);
-            /*
-            // 
-            // outputDirectoryTextBox
-            // 
-            this.outputDirectoryTextBox.Anchor = System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right;
-            this.outputDirectoryTextBox.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(235)))), ((int)(((byte)(235)))), ((int)(((byte)(235)))));
-            this.outputDirectoryTextBox.Font = new System.Drawing.Font("Microsoft Sans Serif", 11.5F);
-            this.outputDirectoryTextBox.Location = new System.Drawing.Point(67, 66);
-            this.outputDirectoryTextBox.Size = new System.Drawing.Size(539, 18);
-            this.outputDirectoryTextBox.TabIndex = 5;
-            this.outputDirectoryTextBox.WordWrap = false;
-            this.outputDirectoryTextBox.PlaceHolderText = "output directory";
-            this.outputDirectoryTextBox.DrawClearButton = false;
-            */
             // 
             // outputDirectoryComboBox
             // 
@@ -236,7 +217,6 @@ namespace m3u8.download.manager.ui
             this.outputDirectoryComboBox.Location = new System.Drawing.Point(67, 66);
             this.outputDirectoryComboBox.Size = new System.Drawing.Size(539, 18);
             this.outputDirectoryComboBox.TabIndex = 5;
-            //---this.outputDirectoryComboBox.WordWrap = false;
             this.outputDirectoryComboBox.PlaceHolderText = "output directory";
             this.outputDirectoryComboBox.DrawClearButton = false;
 

@@ -58,14 +58,14 @@ namespace m3u8.download.manager.ui
         public DownloadRow Row { get; }
         public string OutputFileName
         {
-            get => outputFileNameComboBox.GetCurrentValue();
+            get => outputFileNameComboBox.GetCurrentTextValue();
             set
             {
                 value = value?.Trim();
-                if ( outputFileNameComboBox.GetCurrentValue() != value )
+                if ( outputFileNameComboBox.GetCurrentTextValue() != value )
                 {
                     //---outputFileNameComboBox.TextChanged -= outputFileNameComboBox_TextChanged;
-                    outputFileNameComboBox.SetCurrentValue( value );
+                    outputFileNameComboBox.SetCurrentTextValue( value );
                     //---outputFileNameComboBox.TextChanged += outputFileNameComboBox_TextChanged;
                 }
             }

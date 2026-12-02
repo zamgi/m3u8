@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Drawing;
 using System.Linq;
+using System.Net;
 using System.Threading;
 using System.Windows.Forms;
 
@@ -39,7 +40,7 @@ namespace m3u8.download.manager.ui
         #endregion
 
         #region [.public.]
-        public web_proxy_info GetWebProxyInfo()
+        private web_proxy_info GetWebProxyInfo_Internal()
         {
             var addressRaw = addressTextBox.Text.Trim();
 
@@ -79,6 +80,12 @@ namespace m3u8.download.manager.ui
             };
             return (webProxyInfo);
         }
+        public web_proxy_info GetWebProxyInfo()
+        {
+            var wpi = GetWebProxyInfo_Internal();
+            webProxyComboBox.AddToHead( wpi );
+            return (wpi);
+        }
         public void SetWebProxyInfo( in web_proxy_info t )
         {
             if ( t.UseWebProxy )
@@ -111,6 +118,11 @@ namespace m3u8.download.manager.ui
             (addressTextBox.Text, portTextBox.Text) = (t.Hostname, t.Port.HasValue ? t.Port.ToString() : null);            
 
             this.Credentials = t.Credentials;
+
+
+            webProxyComboBox.SelectedIndexChanged -= webProxyComboBox_SelectedIndexChanged;
+            webProxyComboBox.SetCurrentValue( t );
+            webProxyComboBox.SelectedIndexChanged += webProxyComboBox_SelectedIndexChanged;
         }
         
         public void Activate()
@@ -285,13 +297,18 @@ namespace m3u8.download.manager.ui
         }
         #endregion
 
+        private void webProxyComboBox_SelectedIndexChanged( object sender, EventArgs e )
+        {
+            var t = webProxyComboBox.GetCurrentValue();
+            if ( t != null ) SetWebProxyInfo( t.WebProxy );
+        }
 
         #region [.test connection.]
         private async void testConnectionButton_Click( object sender, EventArgs e )
         {
             const string CAPTION = "web proxy";
 
-            var webProxyInfo = this.GetWebProxyInfo();
+            var webProxyInfo = this.GetWebProxyInfo_Internal();
             var webProxyAddressText = default(string);
             var cts = default(CancellationTokenSource);
             try
