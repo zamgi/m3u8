@@ -953,9 +953,9 @@ namespace m3u8.download.manager.ui
             _Model.Clear();
 
             #region [.url.]
-            if ( !UrlHelper.TryGetM3u8FileUrl( this.M3u8FileUrl, out var x ) )
+            if ( !UrlHelper.TryGetUrl( this.M3u8FileUrl, out var x ) )
             {
-                _Model.AddRequestErrorRow( x.error.ToString() );
+                _Model.AddRequestErrorRow( x.Error.ToString() );
                 logUC.FinitaAppendRows();
                 return (null);
             }
@@ -974,7 +974,7 @@ namespace m3u8.download.manager.ui
                 var webProxy     = webProxyInfo.CreateWebProxyIfUsed();
                 var timeout      = this.Timeout.GetValueOrDefault( _Settings.RequestTimeoutByPart );
                 _Model.AddBeginRequest2Log( this.M3u8FileUrl, requestHeaders, webProxyInfo, clearLog: false );
-                var t = await _DC.GetFileTextContent( x.m3u8FileUrl, requestHeaders, webProxy, timeout, cts ); //all possible exceptions are thrown within inside
+                var t = await _DC.GetFileTextContent( x.Url, requestHeaders, webProxy, timeout, cts ); //all possible exceptions are thrown within inside
 
                 if ( !cts.IsCancellationRequested )
                 {
@@ -1119,11 +1119,11 @@ namespace m3u8.download.manager.ui
             else
             {
                 var baseM3u8FileUrl = this.M3u8FileUrl;
-                if ( !UrlHelper.TryGetM3u8FileUrl( baseM3u8FileUrl, out var t ) )
+                if ( !UrlHelper.TryGetUrl( baseM3u8FileUrl, out var t ) )
                 {
-                    this.MessageBox_ShowError( $"Can parse main Url:\n '{baseM3u8FileUrl}' -> \r\n\r\n{t.error}", this.Text );
+                    this.MessageBox_ShowError( $"Can parse main Url:\n '{baseM3u8FileUrl}' -> \r\n\r\n{t.Error}", this.Text );
                 }
-                var combinedUrl = new Uri( t.m3u8FileUrl, additionalM3u8Url );
+                var combinedUrl = new Uri( t.Url, additionalM3u8Url );
                 m3u8FileUrlText = combinedUrl.ToString();
             }
 

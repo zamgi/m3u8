@@ -548,9 +548,9 @@ namespace m3u8.download.manager.controllers
             #endregion
 
             #region [.url.]
-            if ( !UrlHelper.TryGetM3u8FileUrl( row.Url, out var t ) )
+            if ( !UrlHelper.TryGetUrl( row.Url, out var t ) )
             {
-                row.StatusError( t.error );
+                row.StatusError( t.Error );
                 return;
             }
             #endregion
@@ -567,11 +567,11 @@ namespace m3u8.download.manager.controllers
             #region [.routine.]
             if ( row.IsLiveStream )
             {
-                await StartLiveStreamRoutine( row, t.m3u8FileUrl );
+                await StartLiveStreamRoutine( row, t.Url );
             }
             else
             {
-                await StartRoutine( row, t.m3u8FileUrl, deleteOutputFilesWhenCancelOrError: false );
+                await StartRoutine( row, t.Url, deleteOutputFilesWhenCancelOrError: false );
             }
             #endregion
 

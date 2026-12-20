@@ -38,13 +38,13 @@ namespace m3u8.download.manager.models
             switch ( changedType )
             {
                 case CollectionChangedTypeEnum.Remove:
-                    if ( _UndoList.AddIf( row ) ) Fire_UndoChanged();
+                    if ( UrlHelper.IsLookLikeUrl( row.Url ) && _UndoList.AddIf( row ) ) Fire_UndoChanged();
                     break;
 
                 //case CollectionChangedTypeEnum.BulkUpdate:
                 case CollectionChangedTypeEnum.Remove_Bulk:
                     var existsRows = _DownloadListModel.GetRows();
-                    var undoRows   = _ShadowRowsModel.GetRows().Except( existsRows ).ToList();
+                    var undoRows   = _ShadowRowsModel.GetRows().Except( existsRows/*, IEqualityComparer< DownloadRow >*/ ).ToList();
                     if ( _UndoList.Add( undoRows ) ) Fire_UndoChanged();
                     _ShadowRowsModel.RemoveRows( undoRows );
                     break;
@@ -60,12 +60,14 @@ namespace m3u8.download.manager.models
                     break;
 
                 case CollectionChangedTypeEnum.Add:
-                    _ShadowRowsModel.AddRowIf( row );
+                    if ( UrlHelper.IsLookLikeUrl( row.Url ) )
+                    {
+                        _ShadowRowsModel.AddRowIf( row );
+                    }
                     break;
             }
         }
 
-        //public bool TryUndo() => TryUndo( out _ );
         public bool TryUndo( out DownloadRow row )
 #if NETCOREAPP
         {
@@ -92,6 +94,17 @@ namespace m3u8.download.manager.models
             return (false);
         }
 #endif
+        public bool Add2UndoListAndShadowModel( DownloadRow row )
+        {
+            var suc = UrlHelper.IsLookLikeUrl( row.Url ) && _UndoList.AddIf( row );
+            if ( suc )
+            {
+                _ShadowRowsModel.AddRowIf( row );
+                Fire_UndoChanged();
+            }
+            return (suc);
+        }
+        public bool RemoveFromShadowModel( DownloadRow row ) => _ShadowRowsModel.RemoveRow( row );
         public bool HasUndo => (0 < _UndoList.Count);
         public int  UndoCount => _UndoList.Count;
     }

@@ -676,9 +676,9 @@ namespace m3u8.download.manager.ui
 
                 case AdditionalM3u8UrlsDetectMethodEnumType.FullStrictUrl:
                 default:
-                    if ( UrlHelper.IsLookLikeM3u8Url( m3u8FileUrlText ) && UrlHelper.TryGetM3u8FileUrl( m3u8FileUrlText, out var x ) )
+                    if ( UrlHelper.IsLookLikeM3u8Url( m3u8FileUrlText ) && UrlHelper.TryGetUrl( m3u8FileUrlText, out var x ) )
                     {
-                        m3u8FileUrl = x.m3u8FileUrl;
+                        m3u8FileUrl = x.Url;
                         return (true);
                     }
                     break;

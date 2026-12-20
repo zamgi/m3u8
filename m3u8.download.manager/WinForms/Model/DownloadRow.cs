@@ -192,7 +192,12 @@ namespace m3u8.download.manager.models
         public void SetTimeout( TimeSpan? timeout ) => Timeout = timeout;
         public void SetAttemptRequestCount( int? attemptRequestCount ) => AttemptRequestCount = attemptRequestCount;
 
-        public DownloadRow CreateCopy() => new DownloadRow( this );
+        public DownloadRow CreateCopy( bool resetVeryFirstOutputFullFileName = true )
+        {
+            var copyRow = new DownloadRow( this );
+            if ( resetVeryFirstOutputFullFileName ) copyRow.VeryFirstOutputFullFileName = null;
+            return (copyRow);
+        }
         public DownloadRow Add2ModelFinishedCopy( DateTime createDateTime, IReadOnlyList< LogRow > logRows, DownloadRow rowSaveState )
         {
             var row = new DownloadRow( this, logRows );

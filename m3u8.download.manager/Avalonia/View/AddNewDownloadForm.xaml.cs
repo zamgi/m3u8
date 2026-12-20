@@ -625,9 +625,9 @@ namespace m3u8.download.manager.ui
             _Model.Clear();
 
             #region [.url.]
-            if ( !UrlHelper.TryGetM3u8FileUrl( this.M3u8FileUrl, out var x ) )
+            if ( !UrlHelper.TryGetUrl( this.M3u8FileUrl, out var x ) )
             {
-                _Model.AddRequestErrorRow( x.error.ToString() );
+                _Model.AddRequestErrorRow( x.Error.ToString() );
                 logUC.ClearSelection();
                 return;
             }
@@ -645,7 +645,7 @@ namespace m3u8.download.manager.ui
                 var webProxy     = webProxyInfo.CreateWebProxyIfUsed();
                 var timeout      = this.Timeout/*_SC.Settings.RequestTimeoutByPart*/;
                 _Model.AddBeginRequest2Log( this.M3u8FileUrl, requestHeaders, webProxyInfo, clearLog: false );
-                var t = await _DC.GetFileTextContent( x.m3u8FileUrl, requestHeaders, webProxy, timeout, cts ); //all possible exceptions are thrown within inside
+                var t = await _DC.GetFileTextContent( x.Url, requestHeaders, webProxy, timeout, cts ); //all possible exceptions are thrown within inside
 
                 if ( cts.IsCancellationRequested )
                 {

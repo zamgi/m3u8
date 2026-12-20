@@ -1883,7 +1883,9 @@ namespace m3u8.download.manager.ui
                 if ( suc )
                 {
                     suc = _ReceivedAndWritedPartsProcessor.TryDeleteStorerFile( row.Url );
+                    _UndoModel.Add2UndoListAndShadowModel( row.CreateCopy() );                    
                     row.MakeFinishedReplaced( convertedFileName, downloadBytesLength: FileHelperEx.TryGetFileSize( convertedFileName ) );
+                    _UndoModel.RemoveFromShadowModel( row );
                 }
             }
             else
@@ -1918,9 +1920,11 @@ namespace m3u8.download.manager.ui
                     var ts = _ExternalProgRunner_Queues.Remove( row.GetOutputFullFileName() );
 
                     var new_ffn = Path.Combine( row.OutputDirectory, new_fn );
-                    if ( FileHelperEx.TryGetFileSize( new_ffn, out var size )/*File.Exists( new_ffn )*/ )
+                    if ( FileHelperEx.TryGetFileSize( new_ffn, out var size ) )
                     {
+                        _UndoModel.Add2UndoListAndShadowModel( row.CreateCopy() );
                         row.MakeFinishedReplaced( new_ffn, size );
+                        _UndoModel.RemoveFromShadowModel( row );
                     }
                     else
                     {
@@ -1945,8 +1949,8 @@ namespace m3u8.download.manager.ui
                 var status = row.Status;
                 if ( !status.IsRunningOrPaused() )
                 {
-                    if ( UrlHelper.TryGetM3u8FileUrl( row.Url, out var t ) &&
-                         _ReceivedAndWritedPartsProcessor.TryRestore( t.m3u8FileUrl, row.GetOutputFullFileName(), out var exists ) )
+                    if ( UrlHelper.TryGetUrl( row.Url, out var t ) &&
+                         _ReceivedAndWritedPartsProcessor.TryRestore( t.Url, row.GetOutputFullFileName(), out var exists ) )
                     {
                         row.RestoreDownloadParams_WithChangeStatus( exists.outputFileStreamPosition, exists.totalPartsCount, exists.lastReceivedAndWritedPartOrderNumber + 1 );
                         return (true);

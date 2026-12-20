@@ -56,9 +56,9 @@ namespace m3u8.download.manager.models
         public bool RemoveRow( DownloadRow row )
         {
             row?._Remove_RowPropertiesChangedEventHandler();
-            var success = base.Remove( row );
+            var suc = base.Remove( row );
             _Urls.Remove( (row?.Url ?? string.Empty) );
-            return (success);
+            return (suc);
         }
 
         [M(O.AggressiveInlining)] public bool HasAnyFinished() => GetAllFinished().Any();

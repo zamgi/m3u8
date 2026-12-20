@@ -591,8 +591,8 @@ namespace m3u8.download.manager.ui
                     break;
 
                 case _CollectionChangedTypeEnum_.Add:
-                    if ( UrlHelper.TryGetM3u8FileUrl( row?.Url, out var t ) && 
-                         _VM.ReceivedAndWritedPartsProcessor.TryRestore( t.m3u8FileUrl, row.GetOutputFullFileName(), out var exists ) 
+                    if ( UrlHelper.TryGetUrl( row?.Url, out var t ) && 
+                         _VM.ReceivedAndWritedPartsProcessor.TryRestore( t.Url, row.GetOutputFullFileName(), out var exists ) 
                        )
                     {
                         row.RestoreDownloadParams_WithChangeStatus( exists.outputFileStreamPosition, exists.totalPartsCount, exists.lastReceivedAndWritedPartOrderNumber + 1 );
