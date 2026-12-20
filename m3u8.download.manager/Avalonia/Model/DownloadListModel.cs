@@ -67,6 +67,10 @@ namespace m3u8.download.manager.models
         [M(O.AggressiveInlining)] public IEnumerable< DownloadRow > GetAllFinished() => (from row in GetRows() where (row.IsFinished()) select row);
         
         [M(O.AggressiveInlining)] public bool ContainsUrl( string url ) => (!url.IsNullOrEmpty() && _Urls.Contains( url ));
+        [M(O.AggressiveInlining)] public void RemoveUrl( string url )
+        {
+            if ( !url.IsNullOrEmpty() ) _Urls.Remove( url );
+        }
 
         protected override void OnAfterClear() => _Urls.Clear();
 

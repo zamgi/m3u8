@@ -46,5 +46,7 @@ namespace m3u8.download.manager.models
         }
         public bool Contains( string url ) => _Urls.ContainsKey( url );
         public void Clear() => _Urls.Clear();
+
+        public override string ToString() => $"Count= {_Urls.Count}";
     }
 }

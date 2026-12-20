@@ -66,6 +66,10 @@ namespace m3u8.download.manager.models
 
         [M(O.AggressiveInlining)] public bool ContainsUrl( string url ) => (!url.IsNullOrEmpty() && _Urls.Contains( url ));
         [M(O.AggressiveInlining)] public bool ContainsAnyUrls( string url_1, string url_2, string url_3 ) => ContainsUrl( url_1 ) || ContainsUrl( url_2 ) || ContainsUrl( url_3 );
+        [M(O.AggressiveInlining)] public void RemoveUrl( string url )
+        {
+            if ( !url.IsNullOrEmpty() ) _Urls.Remove( url );
+        }
 
         protected override void OnAfterClear() => _Urls.Clear();
 

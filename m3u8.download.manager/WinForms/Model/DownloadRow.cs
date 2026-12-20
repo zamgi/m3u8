@@ -411,6 +411,7 @@ namespace m3u8.download.manager.models
         {
             this.SetOutputFileName ( Path.GetFileName     ( convertedFileName ) );
             this.SetOutputDirectory( Path.GetDirectoryName( convertedFileName ) );
+            this.VeryFirstOutputFullFileName = null;
 
             const DownloadStatus newStatus = DownloadStatus.FinishedReplaced;
             DownloadStatus prevStatus;
@@ -418,6 +419,7 @@ namespace m3u8.download.manager.models
             {
                 if ( makeUrlFake )
                 {
+                    ((DownloadListModel) this.Model).RemoveUrl( Url );
                     Url = "[no-url]";
                 }
                 TotalParts           = 0;
