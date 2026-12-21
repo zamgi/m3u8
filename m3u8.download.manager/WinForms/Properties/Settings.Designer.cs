@@ -420,6 +420,18 @@ namespace m3u8.download.manager.Properties {
         
         [global::System.Configuration.UserScopedSettingAttribute()]
         [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
+        [global::System.Configuration.DefaultSettingValueAttribute("-c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -sn -dn")]
+        public string FFmpegCommandLine {
+            get {
+                return ((string)(this["FFmpegCommandLine"]));
+            }
+            set {
+                this["FFmpegCommandLine"] = value;
+            }
+        }
+        
+        [global::System.Configuration.UserScopedSettingAttribute()]
+        [global::System.Diagnostics.DebuggerNonUserCodeAttribute()]
         [global::System.Configuration.DefaultSettingValueAttribute("FFmpeg")]
         public string FFmpegConverterCaption {
             get {

@@ -148,7 +148,7 @@ namespace m3u8.download.manager.ui
             _OutputFileNamePatternProcessor = new OutputFileNamePatternProcessor();
 
             _ExternalProgRunner        = new ExternalProgRunner( _SC.Settings.ExternalProgFilePath.GetValueIfNotNullOrWhiteSpaceOrDefault( Resources.ExternalProgFilePath ) );
-            _FFmpegConverterRunner     = new FFmpegConverterRunner( _SC.Settings.FFmpegFileLocation.GetValueIfNotNullOrWhiteSpaceOrDefault( Resources.FFmpegFileLocation ), _SC.Settings.FFmpegDegreeOfParallelism );            
+            _FFmpegConverterRunner     = new FFmpegConverterRunner( _SC.Settings.FFmpegFileLocation.GetValueIfNotNullOrWhiteSpaceOrDefault( Resources.FFmpegFileLocation ), _SC.Settings.FFmpegDegreeOfParallelism, _SC.Settings.FFmpegCommandLine );            
             _ExternalProgRunner_Queues = new ExternalProgRunner_Queues( _ExternalProgRunner, _FFmpegConverterRunner );
             if ( _SC.FFmpeg_RenameAfterFFmpegConverter ) _FFmpegConverterRunner.FinishSuccessProcessFile += FFmpegConverterRunner_FinishSuccessProcessFile;
         }

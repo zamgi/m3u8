@@ -107,6 +107,9 @@
     <Setting Name="FFmpegFileLocation" Type="System.String" Scope="User">
       <Value Profile="(Default)">D:\(Distributive)\{ScreenToGif}\ffmpeg\ffmpeg.exe</Value>
     </Setting>
+    <Setting Name="FFmpegCommandLine" Type="System.String" Scope="User">
+      <Value Profile="(Default)">-c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -sn -dn</Value>
+    </Setting>    
     <Setting Name="FFmpegConverterCaption" Type="System.String" Scope="User">
       <Value Profile="(Default)">FFmpeg</Value>
     </Setting>

@@ -143,7 +143,12 @@ namespace m3u8.download.manager
     /// </summary>
     internal sealed class FFmpegConverterRunner : ExternalProgRunnerBase, IDisposable
     {
+        // "-c:v libx264 -sn -dn"
+        // "-c:v libx264 -preset superfast -crf 22 -pix_fmt yuv420p -sn -dn"
+        private const string DEF__FFmpegCommandLine = "-c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -sn -dn";
+
         private string              _FFmpegFileLocation;
+        private string              _FFmpegCommandLine;
         private ProcessWindowStyle  _ProcessWindowStyle;
         private OutputFileNamesList _OutputFileNamesList;
         private HashSet< string >   _InProcessNow_OutputFileNamesSet;
@@ -152,9 +157,11 @@ namespace m3u8.download.manager
         private SemaphoreHolder     _SemaphoreHolder;
         private bool                _IsDisposed;
         private int                 _RealRunningTasks;
-        public FFmpegConverterRunner( string ffmpegFileLocation, int degreeOfParallelism, ProcessWindowStyle processWindowStyle = ProcessWindowStyle.Minimized )
+        public FFmpegConverterRunner( string ffmpegFileLocation, int degreeOfParallelism, string ffmpegCommandLine
+            , ProcessWindowStyle processWindowStyle = ProcessWindowStyle.Minimized )
         {
             _FFmpegFileLocation  = ffmpegFileLocation;
+            _FFmpegCommandLine   = ffmpegCommandLine ?? DEF__FFmpegCommandLine;
             _ProcessWindowStyle  = processWindowStyle;
             _OutputFileNamesList = new OutputFileNamesList();
             _InProcessNow_OutputFileNamesSet = new HashSet< string >( StringComparer.InvariantCultureIgnoreCase );
@@ -309,19 +316,20 @@ namespace m3u8.download.manager
             const string DEFAULT_EXTENSION = ".mp4";
 
             var exists_ext = Path.GetExtension( outputFileName );
-            var new_fn = Path.GetFileNameWithoutExtension( outputFileName ) + (exists_ext.EqualIgnoreCase( DEFAULT_EXTENSION ) ? "+" : null) + DEFAULT_EXTENSION;
-            var new_ffn = Path.Combine( Path.GetDirectoryName( outputFileName ), new_fn );
+            var new_fn     = Path.GetFileNameWithoutExtension( outputFileName ) + (exists_ext.EqualIgnoreCase( DEFAULT_EXTENSION ) ? "+" : null) + DEFAULT_EXTENSION;
+            var new_ffn    = Path.Combine( Path.GetDirectoryName( outputFileName ), new_fn );
             FileHelperEx.RemoveBadFileAttrs( checkExists: true, new_ffn );
 
             // "D:\(Distributive)\{ScreenToGif}\ffmpeg.exe" -i %1.avi -c:v libx264 -sn -dn %1.mp4
+            // "D:\(Distributive)\{ScreenToGif}\ffmpeg\ffmpeg.exe" -i "%~1" -c:v libx264 -preset veryfast -crf 22 -pix_fmt yuv420p -sn -dn "%~dpn1.mp4"
             var psi = new ProcessStartInfo( /*ExternalProgFilePath*/ )
             {
                 //Arguments = "/k echo Hello from new console", /* /k в аргументах для cmd.exe — оставляет консоль открытой после выполнения команды. Если нужно сразу закрыть — используйте /c */
-                Arguments = $"-y -i \"{outputFileName}\" -c:v libx264 -sn -dn \"{new_ffn}\"",
-                FileName = ExternalProgFilePath, // программа для запуска
+                Arguments       = $"-y -i \"{outputFileName}\" {_FFmpegCommandLine} \"{new_ffn}\"",
+                FileName        = ExternalProgFilePath, // программа для запуска
                 UseShellExecute = false, // Отключаем оболочку для прямой работы с процессом
-                CreateNoWindow = false, // явно разрешаем окно
-                WindowStyle = _ProcessWindowStyle,
+                CreateNoWindow  = false, // явно разрешаем окно
+                WindowStyle     = _ProcessWindowStyle,
                 //RedirectStandardError  = true,
                 //RedirectStandardOutput = true
             };
